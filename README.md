@@ -1,10 +1,12 @@
 ![JEI · HorizonModLab](docs/art/cover.png)
 
-# JEI Horizon 0.2.1
+# JEI Horizon 0.2.2
 
-[Скачать 0.2.1](https://github.com/HorizonModLab/jei-horizon/releases/tag/v0.2.1) · [English](README.en.md) · [Сообщить об ошибке](https://github.com/HorizonModLab/jei-horizon/issues/new/choose) · [Все моды](https://github.com/HorizonModLab/horizon-mods/blob/main/README.ru.md)
+[Скачать 0.2.2](https://github.com/HorizonModLab/jei-horizon/releases/tag/v0.2.2) · [English](README.en.md) · [Сообщить об ошибке](https://github.com/HorizonModLab/jei-horizon/issues/new/choose) · [Все моды](https://github.com/HorizonModLab/horizon-mods/blob/main/README.ru.md)
 
 **Horizon Stable · 13.12.2026 · `7ec3f5b` · Minecraft 26.3**
+
+При пустом результате можно продолжить ввод. Запросы с # и $ сначала проверяют название и мод. Если рецепт требует верстака, кнопка «+» подскажет это и оставит рецепт открытым.
 
 Каталог предметов, рецептов и применений для Horizon на Minecraft 26.3. Самостоятельная реализация на Rust с привычными действиями [JEI](https://www.curseforge.com/minecraft/mc-mods/jei) и [NEI](https://www.curseforge.com/minecraft/mc-mods/notenoughitems). Использует панель инвентаря, реестр предметов и таблицы рецептов Horizon. Устанавливать Java-моды и их загрузчики не требуется.
 

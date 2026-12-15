@@ -39,6 +39,8 @@ struct Client {
     pages: Vec<RecipeView>,
     sent: Vec<(String, bool)>,
     shift: bool,
+    bench: bool,
+    recipe_updates: usize,
 }
 impl mod_api::Host for Client {
     fn backend(&self) -> Option<mod_api::BackendRef<'_>> {
@@ -73,7 +75,18 @@ impl ConfigHost for Client {
     }
 }
 impl ClientHost for Client {}
-mod_api::impl_client_host_areas!(Client, except(recipes, items, client_input, client_view));
+mod_api::impl_client_host_areas!(
+    Client,
+    except(recipes, items, client_input, client_view, screens)
+);
+impl ScreensClientHost for Client {
+    fn current_screen(&self) -> Option<mod_api::ScreenIdentity> {
+        Some(mod_api::ScreenIdentity {
+            id: "inventory".into(),
+            menu: self.bench.then(|| "minecraft:crafting".into()),
+        })
+    }
+}
 impl ItemsClientHost for Client {
     fn hover_name(&self, s: &ItemStack) -> String {
         s.item().id(&self.host)
@@ -95,6 +108,7 @@ impl RecipesClientHost for Client {
         self.items = v;
     }
     fn panel_recipes(&mut self, _: &str, _: &str, _: Vec<Stack>, _: u32, v: Vec<RecipeView>) {
+        self.recipe_updates += 1;
         self.pages = v;
     }
     fn panel_search(&mut self, _: &str, _: &str) {}
@@ -154,6 +168,8 @@ fn make() -> Client {
         pages: vec![],
         sent: vec![],
         shift: false,
+        bench: false,
+        recipe_updates: 0,
     }
 }
 #[test]
@@ -221,6 +237,12 @@ fn catalog_round_trip() {
     assert_eq!(h.pages.len(), 2);
     b.event(&mut h, &PanelEvent::Action(u32::MAX));
     assert!(h.sent.is_empty());
+    b.event(&mut h, &PanelEvent::Search("@twilight :atlas".into()));
+    assert_eq!(h.pages.len(), 2);
+    b.event(&mut h, &PanelEvent::Action(0));
+    assert!(h.sent.is_empty());
+    assert_eq!(h.pages.len(), 2);
+    h.bench = true;
     b.event(&mut h, &PanelEvent::Action(0));
     assert!(h.pages.is_empty());
     b.event(
@@ -289,7 +311,10 @@ fn catalog_round_trip() {
     }
     b.event(&mut h, &PanelEvent::Search("*".into()));
     assert_eq!(h.items, [star]);
+    let updates = h.recipe_updates;
     b.event(&mut h, &PanelEvent::Search("empty__".into()));
+    b.event(&mut h, &PanelEvent::Search("empty__x".into()));
+    assert_eq!(h.recipe_updates, updates);
     assert!(h.items.is_empty());
     b.event(&mut h, &PanelEvent::Search("".into()));
     assert_eq!(h.items.len(), base);

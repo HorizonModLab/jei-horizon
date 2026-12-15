@@ -1,10 +1,12 @@
 ![JEI · HorizonModLab](docs/art/cover.png)
 
-# JEI Horizon 0.2.1
+# JEI Horizon 0.2.2
 
-[Download 0.2.1](https://github.com/HorizonModLab/jei-horizon/releases/tag/v0.2.1) · [Русский](README.md) · [Report an issue](https://github.com/HorizonModLab/jei-horizon/issues/new/choose) · [All mods](https://github.com/HorizonModLab/horizon-mods)
+[Download 0.2.2](https://github.com/HorizonModLab/jei-horizon/releases/tag/v0.2.2) · [Русский](README.md) · [Report an issue](https://github.com/HorizonModLab/jei-horizon/issues/new/choose) · [All mods](https://github.com/HorizonModLab/horizon-mods)
 
 **Horizon Stable · 13.12.2026 · `7ec3f5b` · Minecraft 26.3**
+
+Keep typing after an empty result. Searches with # and $ check names and namespaces before loading metadata. The + button keeps the recipe open and prompts you to use a crafting table when needed.
 
 An item browser with recipe lookup, uses, history and bookmarks for the survival inventory and crafting table.
 

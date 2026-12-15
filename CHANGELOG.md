@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.2
+
+Keep typing after an empty result. Searches with # and $ check names and namespaces before loading metadata. The + button keeps the recipe open and prompts you to use a crafting table when needed.
+
+При пустом результате можно продолжить ввод. Запросы с # и $ сначала проверяют название и мод. Если рецепт требует верстака, кнопка «+» подскажет это и оставит рецепт открытым.
+
 ## 0.2.1
 
 Rebuilt for Horizon Stable `7ec3f5b` with the official SDK. Replace the old package and rebuild the instance.

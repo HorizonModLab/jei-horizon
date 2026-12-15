@@ -63,6 +63,7 @@ fn preview(h: &dyn Host, t: &RecipeTemplate, base: &[Stack]) -> Option<Vec<Stack
     }
 }
 pub struct Card {
+    pub workbench: bool,
     pub id: String,
     pub kind: String,
     pub view: RecipeView,
@@ -270,6 +271,12 @@ fn parse(h: &dyn Host, r: &Recipe) -> Option<Card> {
         return None;
     }
     Some(Card {
+        workbench: r.kind == "minecraft:crafting"
+            && if r.json.get("pattern").is_some() {
+                view.width > 2 || view.height > 2
+            } else {
+                view.slots.len() > 4
+            },
         id: r.id.clone(),
         kind: r.kind.clone(),
         view,
@@ -322,6 +329,7 @@ impl Indexer {
                         if let Some(view) = super::machines::view(h, d, entry.placement.as_ref()) {
                             declared.insert(entry.recipe.clone());
                             book.add(Card {
+                                workbench: false,
                                 id: entry.recipe.clone(),
                                 kind: kind.clone(),
                                 view,
@@ -447,6 +455,17 @@ mod tests {
         Ingredient::of(vec![id.into()])
     }
     #[test]
+    fn shapeless_workbench_depends_on_count_not_preview_width() {
+        let h = world();
+        let mut r = Recipe::new("test:paper", "minecraft:crafting", Arc::new(json!({})));
+        r.results
+            .push(ItemStack::of(resolve(&h, "minecraft:paper").unwrap()));
+        for n in 1..=9 {
+            r.ingredients.push(ing("minecraft:paper"));
+            assert_eq!(parse(&h, &r).unwrap().workbench, n > 4);
+        }
+    }
+    #[test]
     fn shaped_cells_do_not_collapse() {
         let h = world();
         let paper = resolve(&h, "minecraft:paper").unwrap();
@@ -461,6 +480,7 @@ mod tests {
         r.ingredients = vec![p.clone(), f.clone(), ing("minecraft:compass"), f, p];
         r.results.push(ItemStack::of(atlas));
         let c = parse(&h, &r).unwrap();
+        assert!(c.workbench);
         assert_eq!((c.view.width, c.view.height), (3, 3));
         assert_eq!(c.view.action, Some(true));
         assert_eq!(c.view.slots[1][0].item, paper);
@@ -555,6 +575,7 @@ mod tests {
         let k = resolve(&h, "minecraft:paper").unwrap();
         for n in 0..522 {
             b.add(Card {
+                workbench: false,
                 id: n.to_string(),
                 kind: "test:machine".into(),
                 view: display(RecipeLayout::Single, vec![vec![single(k)]], vec![single(k)]),

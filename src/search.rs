@@ -25,6 +25,8 @@ impl Query {
                     all.push((neg, std::mem::take(&mut word)));
                 }
                 if (c == '|' || c == '\0') && !all.is_empty() {
+                    // Reject by name/namespace before requesting tags and tooltips.
+                    all.sort_by_key(|(_, s)| s.starts_with(['#', '$']));
                     groups.push(std::mem::take(&mut all));
                 }
             } else {
@@ -46,9 +48,9 @@ impl Query {
                     let yes = if let Some(v) = s.strip_prefix('@') {
                         id.split_once(':').is_some_and(|(m, _)| m.contains(v))
                     } else if let Some(v) = s.strip_prefix('$') {
-                        extra('$', v)
+                        v.is_empty() || extra('$', v)
                     } else if let Some(v) = s.strip_prefix('#') {
-                        extra('#', v)
+                        v.is_empty() || extra('#', v)
                     } else if s == "*" {
                         fav
                     } else {
@@ -224,5 +226,22 @@ mod tests {
         ] {
             let _ = found(value);
         }
+    }
+}
+
+#[test]
+fn incomplete_prefixes_and_rejected_names_need_no_metadata() {
+    for (q, expected) in [
+        ("#", true),
+        ("$", true),
+        ("#rare @other", false),
+        ("$stone dirt", false),
+    ] {
+        assert_eq!(
+            Query::parse(q).matches("lab:rock", "rock", false, |_, _| panic!(
+                "unexpected metadata lookup"
+            )),
+            expected
+        );
     }
 }

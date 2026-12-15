@@ -68,6 +68,8 @@ impl Browser {
         self.escape = false;
         self.pending = None;
         self.history.clear();
+        self.tabs.clear();
+        self.displayed.clear();
         if self.shown {
             h.panel_recipes(ID, "", vec![], 0, vec![]);
             h.panel_items(ID, vec![]);
@@ -152,7 +154,7 @@ impl Browser {
         self.escape = false;
         self.pending = None;
         self.tabs.clear();
-        self.displayed.clear();
+        let closing_recipe = !self.displayed.is_empty();
         let q = Query::parse(&self.query);
         let mut regular = vec![];
         self.visible.clear();
@@ -182,8 +184,12 @@ impl Browser {
                 window_width: 0,
             },
         );
-        h.panel_recipes(ID, "", vec![], 0, vec![]);
+        // Clearing both lists drops the panel owner, even during a search callback.
         h.panel_items(ID, self.visible.iter().copied().map(single).collect());
+        if closing_recipe {
+            self.displayed.clear();
+            h.panel_recipes(ID, "", vec![], 0, vec![]);
+        }
     }
     fn draw(&mut self, h: &mut dyn ClientHost) {
         let Some(topic) = self.history.last().copied() else {
@@ -260,7 +266,7 @@ impl Browser {
         self.draw(h);
     }
     fn back(&mut self, h: &mut dyn ClientHost) {
-        if self.history.pop().is_some() {
+        if self.pending.take().is_none() && self.history.pop().is_some() {
             self.draw(h);
         }
     }
@@ -269,7 +275,7 @@ impl Browser {
             return;
         }
         match e {
-            PanelEvent::Search(s) => {
+            PanelEvent::Search(s) if *s != self.query => {
                 self.query.clone_from(s);
                 self.catalogue(h, true);
             }
@@ -293,6 +299,14 @@ impl Browser {
                     && let Some(c) = self.book.cards.get(id)
                     && c.view.action == Some(true)
                 {
+                    if c.workbench
+                        && !h
+                            .current_screen()
+                            .is_some_and(|s| s.menu.as_deref() == Some("minecraft:crafting"))
+                    {
+                        feedback(h, "Для этого рецепта нужен верстак 3×3.");
+                        return;
+                    }
                     let all = h.modifiers().shift();
                     h.transfer_recipe_id(&c.id, all);
                     self.catalogue(h, false);
