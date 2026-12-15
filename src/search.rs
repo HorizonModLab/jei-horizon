@@ -67,9 +67,8 @@ pub struct Entry {
     tip: Option<String>,
 }
 impl Entry {
-    pub fn load(h: &dyn ClientHost) -> Vec<Self> {
-        let mut list = Vec::new();
-        for key in h.item_keys() {
+    pub fn append(h: &dyn ClientHost, keys: &[ItemKey], list: &mut Vec<Self>) {
+        for &key in keys {
             let id = key.id(h);
             if id.is_empty() || id == "minecraft:air" {
                 continue;
@@ -83,8 +82,9 @@ impl Entry {
                 tip: None,
             });
         }
+    }
+    pub fn sort(list: &mut [Self]) {
         list.sort_by(|a, b| a.name.cmp(&b.name).then(a.id.cmp(&b.id)));
-        list
     }
     pub fn matches(&mut self, h: &dyn ClientHost, q: &Query, fav: bool) -> bool {
         q.matches(&self.id, &self.name, fav, |kind, v| {

@@ -15,7 +15,7 @@ out = root / "target/horizon-mod"
 mod = out / f"{key}.hmod"
 with ZipFile(mod) as z:
     assert z.testzip() is None
-    files = {"Cargo.toml","horizon-mod.toml","README.md","uses.json"}
+    files = {"Cargo.toml","horizon-mod.toml","README.md","README.en.md","uses.json"}
     files.update(p.relative_to(root).as_posix() for p in (root / "src").rglob("*.rs"))
     assert set(z.namelist()) == files and len(z.namelist()) == len(files), set(z.namelist()) ^ files
     for name in files:

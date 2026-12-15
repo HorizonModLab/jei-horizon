@@ -1,10 +1,12 @@
 ![JEI · HorizonModLab](docs/art/cover.png)
 
-# JEI Horizon 0.1.0
+# JEI Horizon 0.2.0
 
-[Download 0.1.0](https://github.com/HorizonModLab/jei-horizon/releases/tag/v0.1.0) · [Русский](README.md) · [Report an issue](https://github.com/HorizonModLab/jei-horizon/issues/new/choose) · [All mods](https://github.com/HorizonModLab/horizon-mods)
+[Download 0.2.0](https://github.com/HorizonModLab/jei-horizon/releases/tag/v0.2.0) · [Русский](README.md) · [Report an issue](https://github.com/HorizonModLab/jei-horizon/issues/new/choose) · [All mods](https://github.com/HorizonModLab/horizon-mods)
 
 An item browser with recipe lookup, uses, history and bookmarks for the survival inventory and crafting table.
+
+The catalog runs only in the survival inventory and crafting table. It indexes items and recipes in batches. Esc goes back, Ctrl + Space toggles bookmarks and Ctrl + Delete clears the search.
 
 ## Install on Horizon for Minecraft 26.3
 
@@ -16,7 +18,7 @@ An item browser with recipe lookup, uses, history and bookmarks for the survival
 
 Open the survival inventory and search for `minecraft:stick`. Use R over an item to see recipes, U for uses, A for bookmarks and Backspace for history. Filter with `*` to show bookmarks. If the panel is missing, try Ctrl + O and reduce the interface scale.
 
-The creative inventory has a separate built-in panel. Component-specific and machine recipes may be incomplete. The optional `scripts/collect.py` integration fixture expects all five companion projects in sibling directories. It is not required for normal builds.
+The creative inventory has a separate built-in panel. Component-specific and machine recipes may be incomplete. The optional `scripts/collect.py` integration fixture expects the other four public mod projects in sibling directories. It is not required for normal builds.
 
 Independently implemented in Rust with interactions inspired by [JEI](https://www.curseforge.com/minecraft/mc-mods/jei) and [NEI](https://www.curseforge.com/minecraft/mc-mods/notenoughitems).
 

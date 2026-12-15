@@ -11,7 +11,7 @@ def alternatives(entry):
     if isinstance(entry, list):
         return [s for child in entry for s in alternatives(child)]
     return samples[entry] if entry.startswith("#") else [entry]
-for folder in ["borya","baggage","iron-chests","cobble","twilight"]:
+for folder in ["baggage","iron-chests","cobble","twilight"]:
     files = sorted((root.parent/(folder+"-horizon")).glob("data/*/recipe/**/*.json"))
     assert files,folder
     for p in files:
@@ -31,4 +31,4 @@ for folder in ["borya","baggage","iron-chests","cobble","twilight"]:
         items.add(v["result"]["id"])
         by_recipe.append(dict(id=name,inputs=inputs,data=v))
 (root/"target/fixtures.json").write_text(json.dumps(dict(items=sorted(items),recipes=by_recipe)))
-print(len(seen),"recipes from five mods",len(items),"items including test icons")
+print(len(seen),"recipes from four mods",len(items),"items including test icons")

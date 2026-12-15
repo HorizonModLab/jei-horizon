@@ -159,7 +159,18 @@ fn make() -> Client {
 #[test]
 fn catalog_round_trip() {
     let mut h = make();
-    let mut b = Browser::connect(&mut h);
+    let mut b = Browser::default();
+    for _ in 0..100 {
+        b.tick(&mut h, false, true);
+    }
+    assert!(b.entries.is_empty() && b.book.cards.is_empty() && !b.initialized);
+    for _ in 0..100 {
+        b.tick(&mut h, true, false);
+        if b.indexing.is_none() {
+            break;
+        }
+    }
+    assert!(b.shown && b.indexing.is_none());
     assert_eq!(
         b.book.cards.len(),
         h.records.values().map(Vec::len).sum::<usize>()
@@ -211,6 +222,14 @@ fn catalog_round_trip() {
     b.event(&mut h, &PanelEvent::Action(u32::MAX));
     assert!(h.sent.is_empty());
     b.event(&mut h, &PanelEvent::Action(0));
+    assert!(h.pages.is_empty());
+    b.event(
+        &mut h,
+        &PanelEvent::Clicked {
+            index: 0,
+            right: false,
+        },
+    );
     h.shift = true;
     b.event(&mut h, &PanelEvent::Action(0));
     h.shift = false;
@@ -220,6 +239,13 @@ fn catalog_round_trip() {
             ("twilight_horizon:atlas".into(), false),
             ("twilight_horizon:atlas".into(), true)
         ]
+    );
+    b.event(
+        &mut h,
+        &PanelEvent::Clicked {
+            index: 0,
+            right: false,
+        },
     );
     let paper = h.pages[0].slots[1][0].clone();
     b.event(
@@ -232,7 +258,8 @@ fn catalog_round_trip() {
         },
     );
     assert_eq!(b.history.len(), 2);
-    b.event(&mut h, &PanelEvent::Back);
+    b.escape = true;
+    b.tick(&mut h, true, false);
     assert_eq!(b.history.len(), 1);
     b.event(&mut h, &PanelEvent::Back);
     assert_eq!(h.items.len(), 1);
@@ -243,20 +270,69 @@ fn catalog_round_trip() {
             stack: star.clone(),
         },
     );
-    b = Browser::connect(&mut h);
+    b.shortcut(&mut h, "key.keyboard.space");
+    assert_eq!(b.query, "*");
+    b.shortcut(&mut h, "key.keyboard.space");
+    assert_eq!(b.query, "@twilight :atlas");
+    b.tick(&mut h, false, false);
+    assert!(h.items.is_empty() && h.pages.is_empty());
+    b.tick(&mut h, true, false);
+    assert_eq!(h.items, [star.clone()]);
+    b.shortcut(&mut h, "key.keyboard.delete");
+    assert_eq!(h.items.len(), base);
+    b = Browser::default();
+    for _ in 0..100 {
+        b.tick(&mut h, true, false);
+        if b.indexing.is_none() {
+            break;
+        }
+    }
     b.event(&mut h, &PanelEvent::Search("*".into()));
     assert_eq!(h.items, [star]);
     b.event(&mut h, &PanelEvent::Search("empty__".into()));
     assert!(h.items.is_empty());
     b.event(&mut h, &PanelEvent::Search("".into()));
     assert_eq!(h.items.len(), base);
-    b.toggle(&mut h);
+    b.shortcut(&mut h, "key.keyboard.o");
+    b.tick(&mut h, true, false);
     assert!(h.items.is_empty());
-    b.toggle(&mut h);
+    b.shortcut(&mut h, "key.keyboard.o");
+    b.tick(&mut h, true, false);
     assert_eq!(h.items.len(), base);
     h.records.clear();
-    b.reload(&mut h);
+    b.tick(&mut h, true, true);
     assert!(b.book.cards.is_empty());
     b.event(&mut h, &PanelEvent::Action(0));
     assert_eq!(h.sent.len(), 2);
+}
+
+#[test]
+fn staggered_load_waits_for_inventory_and_coalesces_sync() {
+    let mut h = make();
+    let mut b = Browser::default();
+    h.keys = h.keys.repeat(12);
+    for _ in 0..8 {
+        b.tick(&mut h, false, true)
+    }
+    assert!(b.keys.is_empty());
+    b.tick(&mut h, true, false);
+    assert!(b.entries.len() <= 256 && !b.shown);
+    let queued = b.keys.len();
+    b.tick(&mut h, false, false);
+    assert_eq!(b.keys.len(), queued);
+    while !b.keys.is_empty() {
+        b.tick(&mut h, true, false)
+    }
+    assert!(b.book.cards.len() <= 128);
+    let topic = h.records.values().next().unwrap()[0].results[0].item();
+    b.open(&mut h, topic, false);
+    for _ in 0..100 {
+        b.tick(&mut h, true, false);
+        if b.indexing.is_none() {
+            break;
+        }
+    }
+    assert!(!h.pages.is_empty());
+    b.tick(&mut h, false, false);
+    assert!(b.history.is_empty() && h.items.is_empty() && h.pages.is_empty());
 }

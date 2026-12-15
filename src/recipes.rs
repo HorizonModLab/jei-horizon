@@ -287,14 +287,31 @@ fn prioritize(slot: &mut Vec<Stack>, focus: ItemKey) {
     }
     slot.truncate(64);
 }
-impl Book {
-    pub fn load(h: &mut dyn ClientHost) -> Self {
-        let mut b = Self::default();
-        for kind in h.recipe_types().iter() {
-            let records = h.recipes_of_type(kind);
+#[derive(Default)]
+pub struct Indexer {
+    kinds: std::collections::VecDeque<String>,
+    records: std::sync::Arc<[Recipe]>,
+    offset: usize,
+    declared: HashSet<String>,
+}
+impl Indexer {
+    pub fn new(h: &dyn ClientHost) -> Self {
+        Self {
+            kinds: h.recipe_types().iter().cloned().collect(),
+            ..Self::default()
+        }
+    }
+    pub fn step(&mut self, h: &mut dyn ClientHost, book: &mut Book) -> bool {
+        if self.offset == self.records.len() {
+            let Some(kind) = self.kinds.pop_front() else {
+                return true;
+            };
+            self.records = h.recipes_of_type(&kind);
+            self.offset = 0;
+            let records = &self.records;
             let mut declared = HashSet::new();
             if !kind.starts_with("minecraft:")
-                && let Some(category) = h.recipe_book_category(kind)
+                && let Some(category) = h.recipe_book_category(&kind)
             {
                 let active: HashSet<_> = records.iter().map(|r| r.id.as_str()).collect();
                 for entry in category.displays {
@@ -304,7 +321,7 @@ impl Book {
                     for d in &entry.displays {
                         if let Some(view) = super::machines::view(h, d, entry.placement.as_ref()) {
                             declared.insert(entry.recipe.clone());
-                            b.add(Card {
+                            book.add(Card {
                                 id: entry.recipe.clone(),
                                 kind: kind.clone(),
                                 view,
@@ -313,18 +330,22 @@ impl Book {
                     }
                 }
             }
-            for r in records.iter() {
-                if declared.contains(&r.id) {
-                    continue;
-                }
 
-                if let Some(c) = parse(h, r) {
-                    b.add(c);
-                }
+            self.declared = declared;
+        }
+        let end = (self.offset + 128).min(self.records.len());
+        for r in &self.records[self.offset..end] {
+            if !self.declared.contains(&r.id)
+                && let Some(c) = parse(h, r)
+            {
+                book.add(c);
             }
         }
-        b
+        self.offset = end;
+        end == self.records.len() && self.kinds.is_empty()
     }
+}
+impl Book {
     fn add(&mut self, c: Card) {
         let index = self.cards.len();
         for (map, items) in [

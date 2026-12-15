@@ -19,7 +19,27 @@ struct Topic {
     uses: bool,
     tab: usize,
 }
+fn allowed(id: &str, menu: Option<&str>) -> bool {
+    id == "inventory"
+        && matches!(
+            menu,
+            None | Some("inventory" | "minecraft:inventory" | "minecraft:crafting")
+        )
+}
+fn in_inventory(h: &dyn ClientHost) -> bool {
+    h.current_screen()
+        .is_some_and(|s| allowed(&s.id, s.menu.as_deref()))
+}
+#[derive(Default)]
 struct Browser {
+    shown: bool,
+    escape: bool,
+    initialized: bool,
+    keys: Vec<ItemKey>,
+    indexing: Option<recipes::Indexer>,
+    pending: Option<(ItemKey, bool)>,
+    previous_query: String,
+    loaded_pins: bool,
     entries: Vec<Entry>,
     book: Book,
     pins: Pins,
@@ -44,32 +64,93 @@ fn window(tab: usize, count: usize) -> Vec<usize> {
         .collect()
 }
 impl Browser {
-    fn connect(h: &mut dyn ClientHost) -> Self {
-        let mut b = Self {
-            entries: vec![],
-            book: Book::default(),
-            pins: Pins::load(h),
-            visible: vec![],
-            history: vec![],
-            query: String::new(),
-            hidden: false,
-            displayed: vec![],
-            tabs: vec![],
-        };
-        b.reload(h);
-        h.panel_search(ID, "");
-        b
-    }
-    fn reload(&mut self, h: &mut dyn ClientHost) {
+    fn hide(&mut self, h: &mut dyn ClientHost) {
+        self.escape = false;
+        self.pending = None;
         self.history.clear();
-        self.entries = Entry::load(h);
-        self.book = Book::load(h);
-        if !self.hidden {
-            self.catalogue(h, false);
+        if self.shown {
+            h.panel_recipes(ID, "", vec![], 0, vec![]);
+            h.panel_items(ID, vec![]);
+            self.shown = false;
         }
+    }
+    fn tick(&mut self, h: &mut dyn ClientHost, eligible: bool, dirty: bool) {
+        if dirty {
+            self.hide(h);
+            self.initialized = false;
+            self.entries.clear();
+            self.book = Book::default();
+            self.indexing = None;
+            self.keys.clear();
+        }
+        if !eligible || self.hidden {
+            self.hide(h);
+            return;
+        }
+        if std::mem::take(&mut self.escape) && self.pending.take().is_none() {
+            self.back(h)
+        }
+        if !self.initialized {
+            if !self.loaded_pins {
+                self.pins = Pins::load(h);
+                self.loaded_pins = true;
+            }
+            self.keys = h.item_keys();
+            self.indexing = Some(recipes::Indexer::new(h));
+            self.initialized = true;
+        }
+        if !self.keys.is_empty() {
+            let start = self.keys.len().saturating_sub(256);
+            Entry::append(h, &self.keys[start..], &mut self.entries);
+            self.keys.truncate(start);
+            if !self.keys.is_empty() {
+                return;
+            }
+            Entry::sort(&mut self.entries);
+        }
+        if !self.shown {
+            self.catalogue(h, false);
+            h.panel_search(ID, &self.query);
+            self.shown = true;
+        }
+        if let Some(loader) = &mut self.indexing
+            && loader.step(h, &mut self.book)
+        {
+            self.indexing = None;
+            if let Some((key, uses)) = self.pending.take() {
+                self.open(h, key, uses)
+            }
+        }
+    }
+    fn shortcut(&mut self, h: &mut dyn ClientHost, key: &str) {
+        match key {
+            "key.keyboard.o" => {
+                self.hidden = !self.hidden;
+                if self.hidden {
+                    self.hide(h)
+                }
+                return;
+            }
+            "key.keyboard.space" if self.shown => {
+                if self.query == "*" {
+                    self.query = std::mem::take(&mut self.previous_query);
+                } else if self.pins.saved.is_empty() {
+                    feedback(h, "Нет закладок. Наведи на предмет и нажми A");
+                    return;
+                } else {
+                    self.previous_query = std::mem::replace(&mut self.query, "*".into());
+                }
+            }
+            "key.keyboard.delete" if self.shown => self.query.clear(),
+            _ => return,
+        }
+        self.catalogue(h, false);
+        h.panel_search(ID, &self.query);
     }
     fn catalogue(&mut self, h: &mut dyn ClientHost, editing: bool) {
         self.history.clear();
+        self.escape = false;
+        self.pending = None;
         self.tabs.clear();
         self.displayed.clear();
         let q = Query::parse(&self.query);
@@ -97,7 +178,7 @@ impl Browser {
         h.panel_style(
             ID,
             PanelStyle::Classic {
-                centred_search: true,
+                centred_search: false,
                 window_width: 0,
             },
         );
@@ -148,6 +229,11 @@ impl Browser {
         h.panel_recipes(ID, &title, icons, at as u32, views);
     }
     fn open(&mut self, h: &mut dyn ClientHost, key: ItemKey, uses: bool) {
+        if self.indexing.is_some() {
+            self.pending = Some((key, uses));
+            feedback(h, "Загружаю рецепты…");
+            return;
+        }
         if self.book.tabs(key, uses).is_empty() {
             feedback(
                 h,
@@ -178,18 +264,8 @@ impl Browser {
             self.draw(h);
         }
     }
-    fn toggle(&mut self, h: &mut dyn ClientHost) {
-        self.hidden = !self.hidden;
-        if self.hidden {
-            h.panel_recipes(ID, "", vec![], 0, vec![]);
-            h.panel_items(ID, vec![]);
-        } else {
-            self.catalogue(h, false);
-            h.panel_search(ID, &self.query);
-        }
-    }
     fn event(&mut self, h: &mut dyn ClientHost, e: &PanelEvent) {
-        if self.hidden {
+        if !self.shown {
             return;
         }
         match e {
@@ -219,6 +295,7 @@ impl Browser {
                 {
                     let all = h.modifiers().shift();
                     h.transfer_recipe_id(&c.id, all);
+                    self.catalogue(h, false);
                 }
             }
             PanelEvent::Key { key, stack } => match key.as_str() {
@@ -254,28 +331,31 @@ struct Mod {
 impl Hooks for Mod {
     fn client_player_logging_in(
         &self,
-        h: &mut dyn ClientHost,
+        _: &mut dyn ClientHost,
         _: &mut mod_api::ClientPlayerLoggingInEvent,
     ) {
         self.dirty.store(false, Ordering::Release);
-        let b = Browser::connect(h);
+        let b = Browser::default();
         *self.client.lock().unwrap_or_else(|e| e.into_inner()) = Some(b);
     }
     fn client_player_logging_out(
         &self,
-        _: &mut dyn ClientHost,
+        h: &mut dyn ClientHost,
         _: &mut mod_api::ClientPlayerLoggingOutEvent,
     ) {
-        *self.client.lock().unwrap_or_else(|e| e.into_inner()) = None;
+        let session = self.client.lock().unwrap_or_else(|e| e.into_inner()).take();
+        if let Some(mut b) = session {
+            b.hide(h)
+        }
     }
     fn item_tooltip(&self, h: &dyn ClientHost, e: &mut mod_api::ItemTooltipEvent<'_>) {
-        if !h.current_screen().is_some_and(|s| s.id == "inventory") {
+        if !in_inventory(h) {
             return;
         }
         let Ok(guard) = self.client.try_lock() else {
             return;
         };
-        let Some(b) = guard.as_ref().filter(|v| !v.hidden) else {
+        let Some(b) = guard.as_ref().filter(|v| v.shown && v.indexing.is_none()) else {
             return;
         };
         let k = e.stack.item();
@@ -307,20 +387,41 @@ impl Hooks for Mod {
     }
     fn panel_event(&self, h: &mut dyn ClientHost, e: &mut mod_api::PanelEventEvent<'_>) {
         if e.mod_id == ID
+            && in_inventory(h)
             && let Ok(mut guard) = self.client.try_lock()
             && let Some(b) = guard.as_mut()
         {
             b.event(h, e.event);
         }
     }
+    fn screen_key_pressed_pre(
+        &self,
+        _: &dyn ClientHost,
+        e: &mut mod_api::ScreenKeyPressedPreEvent<'_>,
+    ) -> mod_api::Flow {
+        if e.key == "key.keyboard.escape"
+            && allowed(e.screen.id, e.screen.menu)
+            && let Ok(mut guard) = self.client.try_lock()
+            && let Some(b) = guard.as_mut()
+            && b.shown
+            && (b.pending.is_some() || !b.history.is_empty())
+        {
+            b.escape = true;
+            return mod_api::Flow::Cancel;
+        }
+        mod_api::Flow::Continue
+    }
     fn input_key(&self, h: &mut dyn ClientHost, e: &mut mod_api::InputKeyEvent<'_>) {
-        if e.key == "key.keyboard.o"
-            && e.modifiers & 7 == 2
+        if matches!(
+            e.key,
+            "key.keyboard.o" | "key.keyboard.space" | "key.keyboard.delete"
+        ) && e.modifiers & 7 == 2
             && e.action == KeyAction::Press
+            && in_inventory(h)
             && let Ok(mut guard) = self.client.try_lock()
             && let Some(b) = guard.as_mut()
         {
-            b.toggle(h);
+            b.shortcut(h, e.key);
         }
     }
     fn client_resources_reloaded(
@@ -334,12 +435,11 @@ impl Hooks for Mod {
         self.dirty.store(true, Ordering::Release);
     }
     fn client_tick_post(&self, h: &mut dyn ClientHost, _: &mut mod_api::ClientTickPostEvent) {
-        if self.dirty.load(Ordering::Acquire)
-            && let Ok(mut guard) = self.client.try_lock()
+        if let Ok(mut guard) = self.client.try_lock()
             && let Some(b) = guard.as_mut()
-            && self.dirty.swap(false, Ordering::AcqRel)
         {
-            b.reload(h);
+            let eligible = in_inventory(h);
+            b.tick(h, eligible, self.dirty.swap(false, Ordering::AcqRel));
         }
     }
     fn datapack_sync(
@@ -373,4 +473,21 @@ fn more_tabs_button_reaches_every_category() {
         }
         assert_eq!(seen, (0..count).collect());
     }
+}
+
+#[test]
+fn containers_never_own_the_catalogue() {
+    for menu in [
+        "iron_chests:quantum_chest",
+        "iron_chests:iron_chest",
+        "baggage_horizon:cargo",
+        "minecraft:generic_9x3",
+        "minecraft:hopper",
+    ] {
+        assert!(!allowed("inventory", Some(menu)));
+    }
+    assert!(allowed("inventory", None));
+    assert!(allowed("inventory", Some("minecraft:crafting")));
+    assert!(!allowed("title", None));
+    assert!(!allowed("creative", None));
 }
