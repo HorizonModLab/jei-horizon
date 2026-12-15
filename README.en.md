@@ -1,6 +1,8 @@
+![JEI · HorizonModLab](docs/art/cover.png)
+
 # JEI Horizon 0.1.0
 
-[Русский](README.md) · [Catalog](https://github.com/HorizonModLab/horizon-mods) · [Report an issue](https://github.com/HorizonModLab/jei-horizon/issues)
+[Download 0.1.0](https://github.com/HorizonModLab/jei-horizon/releases/tag/v0.1.0) · [Русский](README.md) · [Report an issue](https://github.com/HorizonModLab/jei-horizon/issues/new/choose) · [All mods](https://github.com/HorizonModLab/horizon-mods)
 
 An item browser with recipe lookup, uses, history and bookmarks for the survival inventory and crafting table.
 

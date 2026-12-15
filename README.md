@@ -1,4 +1,8 @@
+![JEI · HorizonModLab](docs/art/cover.png)
+
 # JEI Horizon 0.1.0
+
+[Скачать 0.1.0](https://github.com/HorizonModLab/jei-horizon/releases/tag/v0.1.0) · [English](README.en.md) · [Сообщить об ошибке](https://github.com/HorizonModLab/jei-horizon/issues/new/choose) · [Все моды](https://github.com/HorizonModLab/horizon-mods/blob/main/README.ru.md)
 
 Каталог предметов, рецептов и применений для Horizon на Minecraft 26.3. Самостоятельная реализация на Rust с привычными действиями [JEI](https://www.curseforge.com/minecraft/mc-mods/jei) и [NEI](https://www.curseforge.com/minecraft/mc-mods/notenoughitems). Использует панель инвентаря, реестр предметов и таблицы рецептов Horizon. Устанавливать Java-моды и их загрузчики не требуется.
 
