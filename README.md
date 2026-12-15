@@ -1,8 +1,10 @@
 ![JEI · HorizonModLab](docs/art/cover.png)
 
-# JEI Horizon 0.2.0
+# JEI Horizon 0.2.1
 
-[Скачать 0.2.0](https://github.com/HorizonModLab/jei-horizon/releases/tag/v0.2.0) · [English](README.en.md) · [Сообщить об ошибке](https://github.com/HorizonModLab/jei-horizon/issues/new/choose) · [Все моды](https://github.com/HorizonModLab/horizon-mods/blob/main/README.ru.md)
+[Скачать 0.2.1](https://github.com/HorizonModLab/jei-horizon/releases/tag/v0.2.1) · [English](README.en.md) · [Сообщить об ошибке](https://github.com/HorizonModLab/jei-horizon/issues/new/choose) · [Все моды](https://github.com/HorizonModLab/horizon-mods/blob/main/README.ru.md)
+
+**Horizon Stable · 13.12.2026 · `7ec3f5b` · Minecraft 26.3**
 
 Каталог предметов, рецептов и применений для Horizon на Minecraft 26.3. Самостоятельная реализация на Rust с привычными действиями [JEI](https://www.curseforge.com/minecraft/mc-mods/jei) и [NEI](https://www.curseforge.com/minecraft/mc-mods/notenoughitems). Использует панель инвентаря, реестр предметов и таблицы рецептов Horizon. Устанавливать Java-моды и их загрузчики не требуется.
 
@@ -59,6 +61,6 @@
 
 ## Проверки и ограничения
 
-На Linux выполнены тесты Rust, проверка Clippy, сборка нативной библиотеки, регистрация обработчиков и проверка совместимости API для ревизий Horizon `f4216ecd81025f6749d16a7eeee58aed6bc058a5` и `d1e0845e1f63974aa2670cac37a2c28008a4f20b`. При упаковке использованы инструменты с отключёнными генерацией WIT и поиском символов SNBT по полному имени. Локальный упаковщик работает без проверки подписей реестра.
+Для этой версии выбран канал **Stable** в Horizon Launcher. Идентификатор сборки в списке Horizon — `nightly-2026-12-13-7ec3f5b`. Сборка использует официальный SDK и Rust 1.99.1. Проверка в игровом клиенте Windows и на выделенном сервере ещё нужна.
 
 На тестовом хосте проверены рецепты соседних проектов Twilight, Baggage, Iron Chests и Cobble. Для двух тегов древесины подставлены тестовые варианты. Проверены поиск по результату и входам, пустые ячейки, закладки, история и передача запроса «+». Реальные перемещения в игровом мире, отрисовка Windows-клиентом и выделенный сервер пока не проверены.

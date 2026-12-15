@@ -15,13 +15,18 @@ out = root / "target/horizon-mod"
 mod = out / f"{key}.hmod"
 with ZipFile(mod) as z:
     assert z.testzip() is None
+    uses = json.loads(z.read("uses.json"))
+    assert uses["schema"] == 1 and uses["made_for"] == manifest["native"]["horizon"]
+    assert uses["entries"] and all(e["hash"] for e in uses["entries"])
+    assert len({e["id"] for e in uses["entries"]}) == len(uses["entries"])
     files = {"Cargo.toml","horizon-mod.toml","README.md","README.en.md","uses.json"}
     files.update(p.relative_to(root).as_posix() for p in (root / "src").rglob("*.rs"))
+    if "Cargo.lock" in z.namelist():
+        files.add("Cargo.lock")
     assert set(z.namelist()) == files and len(z.namelist()) == len(files), set(z.namelist()) ^ files
     for name in files:
-        assert z.read(name) == (root / ("target/uses.json" if name == "uses.json" else name)).read_bytes(), name
-    uses = json.loads(z.read("uses.json"))
-    assert uses["made_for"] == manifest["native"]["horizon"]
+        if name != "uses.json":
+            assert z.read(name) == (root / name).read_bytes(), name
     ids = {e["id"] for e in uses["entries"]}
     for hook in ("panel_event","datapack_sync","client_player_logging_in","client_player_logging_out","recipes_received","item_tooltip","input_key","client_resources_reloaded","client_tick_post"):
         assert "hook:"+hook in ids, hook

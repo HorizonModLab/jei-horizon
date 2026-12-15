@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+
+Rebuilt for Horizon Stable `7ec3f5b` with the official SDK. Replace the old package and rebuild the instance.
+
+Переход на Horizon Stable от 13 декабря 2026 года. Замени старый файл и пересобери экземпляр. Формат сохранений не изменился.
+
 ## 0.2.0
 
 The catalog runs only in the survival inventory and crafting table. It indexes items and recipes in batches. Esc goes back, Ctrl + Space toggles bookmarks and Ctrl + Delete clears the search.
