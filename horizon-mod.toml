@@ -1,0 +1,12 @@
+id = "jei_horizon"
+name = "JEI Horizon"
+version = "0.1.0"
+description = "Каталог предметов, рецепты, применение и закладки"
+api = "0.2"
+side = "both"
+capabilities = ["registries"]
+
+[native]
+game = "26.3"
+horizon = "f4216ecd81025f6749d16a7eeee58aed6bc058a5"
+mixins = "e59da9094f0c2fdda6c627fe9eff22dec6a906f0"

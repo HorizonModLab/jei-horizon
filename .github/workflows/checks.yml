@@ -1,0 +1,34 @@
+name: Source checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Validate manifest, assets and source layout
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, subprocess, tomllib
+          manifest = tomllib.loads(pathlib.Path("horizon-mod.toml").read_text())
+          package = tomllib.loads(pathlib.Path("Cargo.toml").read_text())["package"]
+          assert manifest["version"] == package["version"]
+          assert len(manifest["native"]["horizon"]) == 40
+          for name in subprocess.check_output(["git", "ls-files", "-z"]).decode().split("\0"):
+              if not name:
+                  continue
+              path = pathlib.Path(name)
+              assert not {".horizon", "target", "__pycache__"}.intersection(path.parts), name
+              assert not path.is_symlink() and path.suffix not in {".jar", ".zip", ".hmod", ".key", ".pem"}, name
+              if path.suffix == ".json":
+                  json.loads(path.read_bytes())
+          PY
+      - run: python3 -m compileall -q scripts
+      - run: rustfmt --edition 2024 --check src/lib.rs

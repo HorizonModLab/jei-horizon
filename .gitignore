@@ -1,0 +1,17 @@
+/target/
+/.horizon/
+__pycache__/
+*.py[cod]
+*.log
+*.hmod
+*.jar
+*.zip
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+/.idea/
+/.vscode/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,262 @@
+use super::*;
+use mod_api::{
+    ClientModifiers, ConfigFileError as ErrFile, ConfigFiles, ConfigPath, Identifier, Ingredient,
+    Recipe, RecipeView, prelude::*, serde_json::Value, testing::FakeHost,
+};
+use std::collections::BTreeMap;
+use std::sync::Arc;
+struct Disk(Mutex<Vec<u8>>);
+impl ConfigFiles for Disk {
+    fn read(&self, p: &ConfigPath) -> Result<Vec<u8>, ErrFile> {
+        assert_eq!(p.as_str(), "favorites.txt");
+        Ok(self.0.lock().unwrap().clone())
+    }
+    fn write(&self, _: &ConfigPath, data: &[u8]) -> Result<(), ErrFile> {
+        *self.0.lock().unwrap() = data.to_vec();
+        Ok(())
+    }
+    fn list(
+        &self,
+        _: &ConfigPath,
+        _: Option<&str>,
+        _: u32,
+    ) -> Result<Vec<mod_api::ConfigEntry>, ErrFile> {
+        unreachable!()
+    }
+    fn stat(&self, _: &ConfigPath) -> Result<Option<mod_api::ConfigStat>, ErrFile> {
+        unreachable!()
+    }
+    fn delete(&self, _: &ConfigPath) -> Result<(), ErrFile> {
+        unreachable!()
+    }
+}
+static DISK: Disk = Disk(Mutex::new(Vec::new()));
+struct Client {
+    host: FakeHost,
+    keys: Vec<ItemKey>,
+    records: BTreeMap<String, Vec<Recipe>>,
+    items: Vec<Stack>,
+    pages: Vec<RecipeView>,
+    sent: Vec<(String, bool)>,
+    shift: bool,
+}
+impl mod_api::Host for Client {
+    fn backend(&self) -> Option<mod_api::BackendRef<'_>> {
+        mod_api::Host::backend(&self.host)
+    }
+}
+mod_api::impl_host_areas!(Client, except(items, keys, recipes, config));
+impl ItemsHost for Client {
+    fn item_key(&self, id: &Identifier) -> Option<ItemKey> {
+        self.host.item_key(id)
+    }
+}
+impl KeysHost for Client {
+    fn item_keys(&self) -> Vec<ItemKey> {
+        self.keys.clone()
+    }
+}
+impl RecipesHost for Client {
+    fn recipe_book_category(&mut self, _: &str) -> Option<mod_api::RecipeBookCategory> {
+        None
+    }
+    fn recipe_types(&self) -> Arc<[String]> {
+        self.records.keys().cloned().collect()
+    }
+    fn recipes_of_type(&self, kind: &str) -> Arc<[Recipe]> {
+        self.records[kind].clone().into()
+    }
+}
+impl ConfigHost for Client {
+    fn data_files(&self) -> &'static dyn ConfigFiles {
+        &DISK
+    }
+}
+impl ClientHost for Client {}
+mod_api::impl_client_host_areas!(Client, except(recipes, items, client_input, client_view));
+impl ItemsClientHost for Client {
+    fn hover_name(&self, s: &ItemStack) -> String {
+        s.item().id(&self.host)
+    }
+}
+impl ClientInputClientHost for Client {
+    fn modifiers(&self) -> ClientModifiers {
+        ClientModifiers::new(self.shift as u32)
+    }
+}
+impl ClientViewClientHost for Client {
+    fn show_action_bar(&mut self, _: Text) -> Result<(), mod_api::TextFormError> {
+        Ok(())
+    }
+}
+impl RecipesClientHost for Client {
+    fn panel_items(&mut self, id: &str, v: Vec<Stack>) {
+        assert_eq!(id, ID);
+        self.items = v;
+    }
+    fn panel_recipes(&mut self, _: &str, _: &str, _: Vec<Stack>, _: u32, v: Vec<RecipeView>) {
+        self.pages = v;
+    }
+    fn panel_search(&mut self, _: &str, _: &str) {}
+    fn panel_style(&mut self, _: &str, _: PanelStyle) {}
+    fn transfer_recipe_id(&mut self, id: &str, all: bool) {
+        self.sent.push((id.into(), all));
+    }
+}
+fn make() -> Client {
+    let data: Value = mod_api::serde_json::from_slice(include_bytes!("../fixtures.json")).unwrap();
+    let mut host = FakeHost::new();
+    let ids = data["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|k| Identifier::parse(k.as_str().unwrap()).unwrap())
+        .collect::<Vec<_>>();
+    host.registries.resolve_items(ids.clone()).unwrap();
+    let keys = ids.iter().map(|id| host.item_key(id).unwrap()).collect();
+    let mut records = BTreeMap::<String, Vec<Recipe>>::new();
+    for x in data["recipes"].as_array().unwrap() {
+        let d = &x["data"];
+        let ty = d["type"].as_str().unwrap();
+        let kind = if ty.starts_with("minecraft:crafting_") {
+            "minecraft:crafting"
+        } else {
+            ty
+        };
+        let mut r = Recipe::new(x["id"].as_str().unwrap(), kind, Arc::new(d.clone()));
+        r.ingredients = x["inputs"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|cell| {
+                Ingredient::of(
+                    cell.as_array()
+                        .unwrap()
+                        .iter()
+                        .map(|v| v.as_str().unwrap().to_string())
+                        .collect(),
+                )
+            })
+            .collect();
+        let k = host
+            .item_key(&Identifier::parse(d["result"]["id"].as_str().unwrap()).unwrap())
+            .unwrap();
+        r.results
+            .push(ItemStack::new(k, d["result"]["count"].as_u64().unwrap_or(1) as u32).unwrap());
+        r.cooking_time = d["cookingtime"].as_u64().map(|t| t as u32);
+        records.entry(kind.into()).or_default().push(r);
+    }
+    Client {
+        host,
+        keys,
+        records,
+        items: vec![],
+        pages: vec![],
+        sent: vec![],
+        shift: false,
+    }
+}
+#[test]
+fn catalog_round_trip() {
+    let mut h = make();
+    let mut b = Browser::connect(&mut h);
+    assert_eq!(
+        b.book.cards.len(),
+        h.records.values().map(Vec::len).sum::<usize>()
+    );
+    for group in h.records.values() {
+        for r in group {
+            let out = r.results[0].item();
+            let find = |k, uses| {
+                b.book
+                    .tabs(k, uses)
+                    .concat()
+                    .into_iter()
+                    .find(|&n| b.book.cards[n].id == r.id)
+                    .unwrap()
+            };
+            let i = find(out, false);
+            let v = b.book.show(i, out);
+            assert_eq!(v.results[0].stacks[0].count, r.results[0].count());
+            for ing in &r.ingredients {
+                for id in &ing.order {
+                    let input = h.item_key(&Identifier::parse(id).unwrap()).unwrap();
+                    assert_eq!(find(input, true), i);
+                }
+            }
+            if let Some(rows) = r.json["pattern"].as_array() {
+                for (i, c) in rows
+                    .iter()
+                    .flat_map(|v| v.as_str().unwrap().chars())
+                    .enumerate()
+                {
+                    assert_eq!(c == ' ', v.slots[i].is_empty());
+                }
+            }
+        }
+    }
+    let base = h.items.len();
+    assert_eq!(base + 1, h.keys.len());
+    b.event(&mut h, &PanelEvent::Search("@twilight :atlas".into()));
+    assert_eq!(h.items.len(), 1);
+    let star = h.items[0].clone();
+    b.event(
+        &mut h,
+        &PanelEvent::Clicked {
+            index: 0,
+            right: false,
+        },
+    );
+    assert_eq!(h.pages.len(), 2);
+    b.event(&mut h, &PanelEvent::Action(u32::MAX));
+    assert!(h.sent.is_empty());
+    b.event(&mut h, &PanelEvent::Action(0));
+    h.shift = true;
+    b.event(&mut h, &PanelEvent::Action(0));
+    h.shift = false;
+    assert_eq!(
+        h.sent,
+        [
+            ("twilight_horizon:atlas".into(), false),
+            ("twilight_horizon:atlas".into(), true)
+        ]
+    );
+    let paper = h.pages[0].slots[1][0].clone();
+    b.event(
+        &mut h,
+        &PanelEvent::SlotClicked {
+            recipe: 0,
+            slot: 1,
+            stack: paper,
+            right: true,
+        },
+    );
+    assert_eq!(b.history.len(), 2);
+    b.event(&mut h, &PanelEvent::Back);
+    assert_eq!(b.history.len(), 1);
+    b.event(&mut h, &PanelEvent::Back);
+    assert_eq!(h.items.len(), 1);
+    b.event(
+        &mut h,
+        &PanelEvent::Key {
+            key: "key.keyboard.a".into(),
+            stack: star.clone(),
+        },
+    );
+    b = Browser::connect(&mut h);
+    b.event(&mut h, &PanelEvent::Search("*".into()));
+    assert_eq!(h.items, [star]);
+    b.event(&mut h, &PanelEvent::Search("empty__".into()));
+    assert!(h.items.is_empty());
+    b.event(&mut h, &PanelEvent::Search("".into()));
+    assert_eq!(h.items.len(), base);
+    b.toggle(&mut h);
+    assert!(h.items.is_empty());
+    b.toggle(&mut h);
+    assert_eq!(h.items.len(), base);
+    h.records.clear();
+    b.reload(&mut h);
+    assert!(b.book.cards.is_empty());
+    b.event(&mut h, &PanelEvent::Action(0));
+    assert_eq!(h.sent.len(), 2);
+}
