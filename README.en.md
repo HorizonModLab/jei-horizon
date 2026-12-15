@@ -1,16 +1,16 @@
 ![JEI · HorizonModLab](docs/art/cover.png)
 
-# JEI Horizon 0.2.3
+# JEI Horizon 0.3.0
 
-[Download 0.2.3](https://github.com/HorizonModLab/jei-horizon/releases/tag/v0.2.3) · [Русский](README.md) · [Report an issue](https://github.com/HorizonModLab/jei-horizon/issues/new/choose) · [All mods](https://github.com/HorizonModLab/horizon-mods)
+[Download 0.3.0](https://github.com/HorizonModLab/jei-horizon/releases/tag/v0.3.0) · [Русский](README.md) · [Report an issue](https://github.com/HorizonModLab/jei-horizon/issues/new/choose) · [All mods](https://github.com/HorizonModLab/horizon-mods)
 
 **Horizon Stable · 13.12.2026 · `7ec3f5b` · Minecraft 26.3**
 
-Keep typing after an empty result. Searches with # and $ check names and namespaces before loading metadata. The + button keeps the recipe open and prompts you to use a crafting table when needed.
+Use the mouse wheel over the catalogue to turn pages. Recipes replace the inventory, chest, furnace or crafting table view in the middle of the screen. Scroll to change recipes. Esc goes back without losing your search or catalogue page.
 
-An item browser with recipe lookup, uses, history and bookmarks for the survival inventory and crafting table.
+An item browser with recipe lookup, uses, history and bookmarks for the survival inventory, crafting table, furnaces and chests.
 
-The catalog runs only in the survival inventory and crafting table. It indexes items and recipes in batches. Esc goes back, Ctrl + Space toggles bookmarks and Ctrl + Delete clears the search.
+The catalogue also supports Iron Chests, Baggage, shulker boxes, smokers and blast furnaces. It indexes items and recipes in batches. Esc goes back, Ctrl + Space toggles bookmarks and Ctrl + Delete clears the search.
 
 ## Install on Horizon for Minecraft 26.3
 
@@ -20,7 +20,7 @@ The catalog runs only in the survival inventory and crafting table. It indexes i
 
 ## First steps
 
-Open the survival inventory and search for `minecraft:stick`. Use R over an item to see recipes, U for uses, A for bookmarks and Backspace for history. Filter with `*` to show bookmarks. If the panel is missing, try Ctrl + O and reduce the interface scale.
+Open the survival inventory and search for `minecraft:stick`. Use R over an item to see recipes, U for uses, A for bookmarks and Backspace for history. Use the station arrows to switch categories. The top right X returns directly to your original menu. Crafting transfers require an inventory grid or crafting table. Filter with `*` to show bookmarks. If the panel is missing, try Ctrl + O and reduce the interface scale.
 
 The creative inventory has a separate built-in panel. Component-specific and machine recipes may be incomplete. The optional `scripts/collect.py` integration fixture expects the other four public mod projects in sibling directories. It is not required for normal builds.
 

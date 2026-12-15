@@ -1,6 +1,6 @@
 id = "jei_horizon"
 name = "JEI Horizon"
-version = "0.2.3"
+version = "0.3.0"
 description = "Каталог предметов, рецепты, применение и закладки"
 api = "0.2"
 side = "both"

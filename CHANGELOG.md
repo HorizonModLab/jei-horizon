@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+
+Use the mouse wheel over the catalogue to turn pages. Recipes replace the inventory, chest, furnace or crafting table view in the middle of the screen. Scroll to change recipes. Esc goes back without losing your search or catalogue page.
+
+Колесо над каталогом листает предметы. Рецепт открывается по центру вместо интерфейса инвентаря, сундука, печи или верстака. Колесо переключает рецепты, Esc возвращает на шаг назад. Поиск и страница каталога сохраняются.
+
 ## 0.2.3
 
 Fixed `E_NATIVE_FEATURES` in Horizon Launcher 0.2.110. SDK test features are enabled only by the test command.

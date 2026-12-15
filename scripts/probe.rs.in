@@ -234,16 +234,21 @@ fn catalog_round_trip() {
             right: false,
         },
     );
-    assert_eq!(h.pages.len(), 2);
+    assert_eq!(b.displayed.len(), 2);
+    assert!(b.sheet.is_some() && h.pages.is_empty());
     b.event(&mut h, &PanelEvent::Action(u32::MAX));
     assert!(h.sent.is_empty());
     b.event(&mut h, &PanelEvent::Search("@twilight :atlas".into()));
-    assert_eq!(h.pages.len(), 2);
-    b.event(&mut h, &PanelEvent::Action(0));
+    assert_eq!(b.displayed.len(), 2);
+    assert!(b.sheet.is_some() && h.pages.is_empty());
+    let all = h.shift;
+    b.transfer(&mut h, all);
     assert!(h.sent.is_empty());
-    assert_eq!(h.pages.len(), 2);
+    assert_eq!(b.displayed.len(), 2);
+    assert!(b.sheet.is_some() && h.pages.is_empty());
     h.bench = true;
-    b.event(&mut h, &PanelEvent::Action(0));
+    let all = h.shift;
+    b.transfer(&mut h, all);
     assert!(h.pages.is_empty());
     b.event(
         &mut h,
@@ -253,7 +258,8 @@ fn catalog_round_trip() {
         },
     );
     h.shift = true;
-    b.event(&mut h, &PanelEvent::Action(0));
+    let all = h.shift;
+    b.transfer(&mut h, all);
     h.shift = false;
     assert_eq!(
         h.sent,
@@ -269,21 +275,29 @@ fn catalog_round_trip() {
             right: false,
         },
     );
-    let paper = h.pages[0].slots[1][0].clone();
-    b.event(
-        &mut h,
-        &PanelEvent::SlotClicked {
-            recipe: 0,
-            slot: 1,
-            stack: paper,
-            right: true,
-        },
-    );
+    b.paging.wheel(-1.);
+    b.tick(&mut h, true, false);
+    assert_eq!(b.history.last().unwrap().page, 1);
+    let paper = b
+        .sheet
+        .as_ref()
+        .unwrap()
+        .recipe
+        .slots
+        .iter()
+        .flatten()
+        .find(|s| s.item.id(&h) == "minecraft:paper")
+        .unwrap()
+        .item;
+    b.click = Some((Hit::Item(paper), true, false));
+    b.tick(&mut h, true, false);
     assert_eq!(b.history.len(), 2);
     b.escape = true;
     b.tick(&mut h, true, false);
     assert_eq!(b.history.len(), 1);
-    b.event(&mut h, &PanelEvent::Back);
+    assert_eq!(b.history[0].page, 1);
+    b.back(&mut h);
+    assert!(b.sheet.is_none());
     assert_eq!(h.items.len(), 1);
     b.event(
         &mut h,
@@ -327,7 +341,8 @@ fn catalog_round_trip() {
     h.records.clear();
     b.tick(&mut h, true, true);
     assert!(b.book.cards.is_empty());
-    b.event(&mut h, &PanelEvent::Action(0));
+    let all = h.shift;
+    b.transfer(&mut h, all);
     assert_eq!(h.sent.len(), 2);
 }
 
@@ -357,7 +372,7 @@ fn staggered_load_waits_for_inventory_and_coalesces_sync() {
             break;
         }
     }
-    assert!(!h.pages.is_empty());
+    assert!(b.sheet.is_some() && h.pages.is_empty());
     b.tick(&mut h, false, false);
     assert!(b.history.is_empty() && h.items.is_empty() && h.pages.is_empty());
 }
