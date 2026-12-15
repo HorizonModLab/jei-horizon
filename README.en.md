@@ -1,8 +1,8 @@
 ![JEI · HorizonModLab](docs/art/cover.png)
 
-# JEI Horizon 0.2.2
+# JEI Horizon 0.2.3
 
-[Download 0.2.2](https://github.com/HorizonModLab/jei-horizon/releases/tag/v0.2.2) · [Русский](README.md) · [Report an issue](https://github.com/HorizonModLab/jei-horizon/issues/new/choose) · [All mods](https://github.com/HorizonModLab/horizon-mods)
+[Download 0.2.3](https://github.com/HorizonModLab/jei-horizon/releases/tag/v0.2.3) · [Русский](README.md) · [Report an issue](https://github.com/HorizonModLab/jei-horizon/issues/new/choose) · [All mods](https://github.com/HorizonModLab/horizon-mods)
 
 **Horizon Stable · 13.12.2026 · `7ec3f5b` · Minecraft 26.3**
 
@@ -33,8 +33,8 @@ Use Rust with the 2024 edition, Python 3.11 or newer and `cargo-horizon-mod`. Fo
 ```sh
 cargo horizon-mod check
 cargo fmt --check
-cargo test --lib
-cargo clippy --all-targets -- -D warnings
+cargo test --lib --features horizon-mod-api/testing
+cargo clippy --all-targets --features horizon-mod-api/testing -- -D warnings
 cargo horizon-mod build
 cargo horizon-mod check target/horizon-mod/jei_horizon.hmod
 python3 scripts/bundle.py

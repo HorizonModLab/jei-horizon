@@ -1,8 +1,8 @@
 ![JEI · HorizonModLab](docs/art/cover.png)
 
-# JEI Horizon 0.2.2
+# JEI Horizon 0.2.3
 
-[Скачать 0.2.2](https://github.com/HorizonModLab/jei-horizon/releases/tag/v0.2.2) · [English](README.en.md) · [Сообщить об ошибке](https://github.com/HorizonModLab/jei-horizon/issues/new/choose) · [Все моды](https://github.com/HorizonModLab/horizon-mods/blob/main/README.ru.md)
+[Скачать 0.2.3](https://github.com/HorizonModLab/jei-horizon/releases/tag/v0.2.3) · [English](README.en.md) · [Сообщить об ошибке](https://github.com/HorizonModLab/jei-horizon/issues/new/choose) · [Все моды](https://github.com/HorizonModLab/horizon-mods/blob/main/README.ru.md)
 
 **Horizon Stable · 13.12.2026 · `7ec3f5b` · Minecraft 26.3**
 

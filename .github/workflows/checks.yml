@@ -18,7 +18,15 @@ jobs:
           python3 - <<'PY'
           import json, pathlib, subprocess, tomllib
           manifest = tomllib.loads(pathlib.Path("horizon-mod.toml").read_text())
-          package = tomllib.loads(pathlib.Path("Cargo.toml").read_text())["package"]
+          cargo = tomllib.loads(pathlib.Path("Cargo.toml").read_text())
+          package = cargo["package"]
+          # Launcher 0.2.110 includes test dependencies in its SDK feature check.
+          assert not cargo.get("features"), "E_NATIVE_FEATURES"
+          for table in [cargo, *cargo.get("target", {}).values()]:
+              for kind in ("dependencies", "dev-dependencies", "build-dependencies", "dev_dependencies", "build_dependencies"):
+                  for key, dep in table.get(kind, {}).items():
+                      if isinstance(dep, dict) and dep.get("package", key) in ("horizon-mod-api", "horizon-mod-points", "horizon-internals"):
+                          assert not dep.get("features") and dep.get("default-features", True), "E_NATIVE_FEATURES"
           assert manifest["version"] == package["version"]
           assert len(manifest["native"]["horizon"]) == 40
           for name in subprocess.check_output(["git", "ls-files", "-z"]).decode().split("\0"):

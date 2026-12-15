@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.3
+
+Fixed `E_NATIVE_FEATURES` in Horizon Launcher 0.2.110. SDK test features are enabled only by the test command.
+
+Исправлена ошибка сборки `E_NATIVE_FEATURES` в Horizon Launcher 0.2.110. Тестовые функции SDK теперь включаются только командой запуска тестов.
+
 ## 0.2.2
 
 Keep typing after an empty result. Searches with # and $ check names and namespaces before loading metadata. The + button keeps the recipe open and prompts you to use a crafting table when needed.
